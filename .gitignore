@@ -1,0 +1,9 @@
+# macOS
+.DS_Store
+
+# Internal/QA files — not for public repo
+item1/item1-qa.md
+item1-qa.md
+item2-qa.md
+item2/screenshots/README.md
+item1/item1-review.md

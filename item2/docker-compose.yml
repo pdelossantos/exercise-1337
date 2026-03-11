@@ -1,0 +1,73 @@
+services:
+  # ── Task 2a: Private Docker Registry ──
+  # Storage backend controlled by STORAGE_BACKEND env var (local or s3)
+  registry:
+    image: registry:2
+    ports:
+      - "5050:5000"
+    volumes:
+      - ./registry/config-local.yml:/etc/docker/registry/config-local.yml:ro
+      - ./registry/config-s3.yml:/etc/docker/registry/config-s3.yml:ro
+      - ./registry/entrypoint.sh:/usr/local/bin/registry-entrypoint.sh:ro
+      - registry-data:/var/lib/registry
+    entrypoint: ["/usr/local/bin/registry-entrypoint.sh"]
+    env_file:
+      - .env
+    restart: unless-stopped
+
+  # ── Task 2c: Single web container + Nginx reverse proxy ──
+  web:
+    image: localhost:5050/simple-web:latest
+    profiles: ["reverse-proxy"]
+    expose:
+      - "80"
+    restart: unless-stopped
+
+  nginx-proxy:
+    image: nginx:alpine
+    profiles: ["reverse-proxy"]
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/reverse-proxy.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - web
+    restart: unless-stopped
+
+  # ── Task 2d (Bonus): Multiple web containers + Nginx load balancer ──
+  web1:
+    image: localhost:5050/simple-web:latest
+    profiles: ["load-balancer"]
+    expose:
+      - "80"
+    restart: unless-stopped
+
+  web2:
+    image: localhost:5050/simple-web:latest
+    profiles: ["load-balancer"]
+    expose:
+      - "80"
+    restart: unless-stopped
+
+  web3:
+    image: localhost:5050/simple-web:latest
+    profiles: ["load-balancer"]
+    expose:
+      - "80"
+    restart: unless-stopped
+
+  nginx-lb:
+    image: nginx:alpine
+    profiles: ["load-balancer"]
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/load-balancer.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - web1
+      - web2
+      - web3
+    restart: unless-stopped
+
+volumes:
+  registry-data:
